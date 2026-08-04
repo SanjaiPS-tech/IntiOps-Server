@@ -336,7 +336,7 @@ run_full_installation() {
         log_step "5/11" "Deploying Ollama with hardware-aware model selection"
         install_ollama "${CONFIG[ollama_model]}" "${CONFIG[ollama_gpu]}"
     else
-        log_step "5/11" "Skipping Ollama (disabled in config)"
+        log_step "5/11" "Skipping Ollama (disabled in config)" ""
     fi
 
     # nginx

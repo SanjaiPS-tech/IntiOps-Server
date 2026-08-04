@@ -29,7 +29,7 @@ log_error() {
 log_step() {
     local current="$1"
     local total="$2"
-    local message="$3"
+    local message="${3:-}"
     echo -e "${CYAN}[STEP ${current}/${total}]${NC} ${BOLD}${message}${NC}" >&2
 }
 
@@ -90,9 +90,9 @@ detect_os() {
     if [[ -f /etc/os-release ]]; then
         # shellcheck source=/dev/null
         source /etc/os-release
-        OS_ID="${ID}"
-        OS_VERSION="${VERSION_ID}"
-        OS_PRETTY_NAME="${PRETTY_NAME}"
+        OS_ID="${ID:-unknown}"
+        OS_VERSION="${VERSION_ID:-unknown}"
+        OS_PRETTY_NAME="${PRETTY_NAME:-Unknown Linux}"
     else
         OS_ID="unknown"
         OS_VERSION="unknown"
