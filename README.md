@@ -1,6 +1,6 @@
 # InitOps-Server
 
-> **Multi-purpose utility server setup script for Linux** — Automates bootstrapping, provisioning, and environment initialization for Raspberry Pi, Debian, Arch, Ubuntu, and other Linux distributions.
+> **Multi-purpose utility server setup script for Linux** — Automates bootstrapping, provisioning, and environment initialization for Linux systems.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Shell: Bash](https://img.shields.io/badge/Shell-Bash-green.svg)]
@@ -11,14 +11,14 @@
 
 ## 🎯 Overview
 
-**InitOps-Server** (formerly *Pi Server Setup v3*) is an interactive, modular setup script that transforms a fresh Linux installation into a production-ready utility server. Designed for **Raspberry Pi**, **Debian**, **Arch**, **Ubuntu**, and compatible distributions, it provides:
+**InitOps-Server** (formerly *Pi Server Setup v3*) is an interactive, modular setup script that transforms a fresh Linux installation into a production-ready utility server. Designed for **Linux systems** (ARM and x86_64), it provides:
 
 - **Modular VPN support** — Pangolin, Tailscale, both, or none
 - **Hardware-aware LLM deployment** — Ollama with automatic model selection based on system resources
 - **Idempotent design** — Safe to re-run; tracks state to avoid duplicate operations
-- **Cross-platform execution** — Run from any host (including non-Debian/Arch like CachyOS) with `--skip-os-check` for dry-runs
+- **Cross-platform execution** — Run from any Linux host with `--skip-os-check` for dry-runs
 - **Single sign-on** — Unified authentication across all services via nginx reverse proxy
-- **Debian 13 (Trixie) ready** — Primary deployment target with backward compatibility
+- **Production-ready** — Hardened defaults with backward compatibility
 
 > **Project Status**: Active development. Core modules functional; dashboard UI and SSO integration in progress.
 
@@ -47,7 +47,7 @@
 |-------|------------|---------|
 | **Frontend** | Common Dashboard, Drag-and-drop UI, Single Auth Portal | User-facing unified interface |
 | **Middleware** | nginx (reverse proxy + auth), SSL/TLS termination | Traffic routing & authentication |
-| **Backend** | Debian Cockpit, Grafana, Docker services | System admin, monitoring, containers |
+| **Backend** | Cockpit, Grafana, Docker services | System admin, monitoring, containers |
 
 ---
 
@@ -80,16 +80,16 @@
 
 | Resource | Minimum | Recommended | Notes |
 |----------|---------|-------------|-------|
-| **CPU** | 2+ cores (ARM64/x86_64) | 4+ cores | Pi 4/5, x86_64 mini PCs |
+| **CPU** | 2+ cores (ARM64/x86_64) | 4+ cores | SBCs, mini PCs, VMs |
 | **RAM** | 2 GB | 8 GB+ | 4 GB+ for Ollama |
 | **Storage** | 16 GB free | 64 GB+ | SSD/NVMe preferred |
 | **Network** | Ethernet | 1 Gbps | WiFi for AP mode only |
 
 ### Software
 
-| Requirement | Versions Supported |
-|-------------|-------------------|
-| **OS** | Raspberry Pi OS (Bookworm), Debian 12/13, Ubuntu 22.04/24.04, Arch Linux |
+| Requirement | Details |
+|-------------|---------|
+| **OS** | Linux (systemd-based distributions) |
 | **Privileges** | `sudo` access required |
 | **Tools** | `curl`, `git`, `bash` (pre-installed on most distros) |
 | **Remote Host** | Any Linux (with `--skip-os-check`) |
@@ -110,7 +110,7 @@ chmod +x initops.sh
 sudo ./initops.sh
 ```
 
-### Dry Run from Any Host (Arch, Fedora, CachyOS, etc.)
+### Dry Run from Any Host
 
 ```bash
 # Test configuration without making changes on target
@@ -135,8 +135,8 @@ sudo ./initops.sh
 | **Interactive** | First-time setup, exploration | (default) |
 | **Dry-run** | Preview changes, validate config | `--dry-run` |
 | **Non-interactive** | Automation, CI/CD, re-deploys | `--config file --non-interactive` |
-| **Remote** | Headless Pi, edge devices | `--target user@host` |
-| **Cross-platform** | Run from Arch/macOS to Debian target | `--skip-os-check` |
+| **Remote** | Headless devices, edge deployments | `--target user@host` |
+| **Cross-platform** | Run from any Linux to any Linux target | `--skip-os-check` |
 
 ---
 
@@ -175,7 +175,7 @@ vpn:
 ollama:
   enabled: true
   model: "auto"                 # auto | specific model name
-  gpu_acceleration: true        # Use GPU if available (Radeon/AMD)
+  gpu_acceleration: true        # Use GPU if available
 
 services:
   raspap: true
@@ -194,7 +194,7 @@ nginx:
 
 network:
   interface: "eth0"             # Primary interface
-  ap_interface: "wlan0"         # For RaspAP (Pi only)
+  ap_interface: "wlan0"         # For RaspAP (wireless interfaces)
 ```
 
 Generate with: `./initops.sh --generate-config`
@@ -275,11 +275,11 @@ shellcheck lib/*.sh lib/services/*.sh initops.sh
 - [ ] Docs: User guide, API reference
 
 ### v3.1 — Platform Expansion & Polish
-- Ubuntu Core / Snap support (immutable OS)
-- Fedora / RHEL / AlmaLinux support
-- ARM SBC matrix (Pi 3/4/5, Orange Pi, Radxa, Banana Pi)
-- x86_64 mini PC profiles (Beelink, Minisforum, Protectli)
-- Unattended install ISO (custom Debian installer)
+- Immutable OS support (Ubuntu Core, Flatcar, etc.)
+- Enterprise Linux support (RHEL, AlmaLinux, Rocky)
+- ARM SBC matrix (Pi, Orange Pi, Radxa, Banana Pi, etc.)
+- x86_64 mini PC profiles (Beelink, Minisforum, Protectli, etc.)
+- Unattended install ISO (custom installer with InitOps pre-seeded)
 
 ### v3.2 — Service Ecosystem Growth
 - Home Assistant (Docker + supervisor)
@@ -368,5 +368,5 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 <div align="center">
   <strong>Built for homelabs, edge deployments, and self-hosted enthusiasts</strong><br>
-  <sub>Deploy target: Debian 13 (Trixie) • Cross-platform from Arch/CachyOS</sub>
+  <sub>Linux-native • Hardware-aware • Cross-platform</sub>
 </div>
