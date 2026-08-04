@@ -16,7 +16,7 @@
 - **Modular VPN support** — Pangolin, Tailscale, both, or none
 - **Hardware-aware LLM deployment** — Ollama with automatic model selection based on system resources
 - **Idempotent design** — Safe to re-run; tracks state to avoid duplicate operations
-- **Cross-platform execution** — Run from any Linux host with `--skip-os-check` for dry-runs
+- **Cross-platform execution** — Run from any Linux host
 - **Single sign-on** — Unified authentication across all services via nginx reverse proxy
 - **Production-ready** — Hardened defaults with backward compatibility
 
@@ -61,6 +61,8 @@
 | **Pi-hole** | Network-wide ad blocking & DNS filtering | Docker | ✅ Planned |
 | **n8n** | Workflow automation for user & system tasks | Docker | ✅ Planned |
 | **Ollama** | Local LLM inference (hardware-aware model select) | Docker | ✅ Planned |
+| **Samba** | Network file sharing (SMB/CIFS) for cross-platform access | Native | ✅ Planned |
+| **Sterling PDF** | Web-based PDF toolkit (merge, split, convert, sign, OCR) | Docker | ✅ Planned |
 | **Firewall** | UFW/iptables managed via RaspAP integration | Native | ✅ Planned |
 
 ### Management & Monitoring
@@ -92,7 +94,7 @@
 | **OS** | Linux (systemd-based distributions) |
 | **Privileges** | `sudo` access required |
 | **Tools** | `curl`, `git`, `bash` (pre-installed on most distros) |
-| **Remote Host** | Any Linux (with `--skip-os-check`) |
+| **Remote Host** | Any Linux |
 
 ---
 
@@ -110,14 +112,6 @@ chmod +x initops.sh
 sudo ./initops.sh
 ```
 
-### Dry Run from Any Host
-
-```bash
-# Test configuration without making changes on target
-# Run from your workstation pointing to remote target
-./initops.sh --skip-os-check --dry-run --target user@hostname
-```
-
 ### Non-Interactive (Automated / CI)
 
 ```bash
@@ -133,10 +127,8 @@ sudo ./initops.sh
 | Mode | Use Case | Flags |
 |------|----------|-------|
 | **Interactive** | First-time setup, exploration | (default) |
-| **Dry-run** | Preview changes, validate config | `--dry-run` |
 | **Non-interactive** | Automation, CI/CD, re-deploys | `--config file --non-interactive` |
 | **Remote** | Headless devices, edge deployments | `--target user@host` |
-| **Cross-platform** | Run from any Linux to any Linux target | `--skip-os-check` |
 
 ---
 
