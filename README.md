@@ -5,7 +5,6 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Shell: Bash](https://img.shields.io/badge/Shell-Bash-green.svg)]
 [![Platform: Linux](https://img.shields.io/badge/Platform-Linux-blue.svg)]
-[![Version: v3-alpha](https://img.shields.io/badge/Version-v3--alpha-orange.svg)]
 [![Status: Active Development](https://img.shields.io/badge/Status-Active%20Development-brightgreen.svg)]
 
 ---
@@ -21,7 +20,7 @@
 - **Single sign-on** — Unified authentication across all services via nginx reverse proxy
 - **Debian 13 (Trixie) ready** — Primary deployment target with backward compatibility
 
-> **Project Status**: v3-alpha — Active development on `v3-alpha` branch. Core modules functional; dashboard UI and SSO integration in progress.
+> **Project Status**: Active development. Core modules functional; dashboard UI and SSO integration in progress.
 
 ---
 
@@ -106,9 +105,6 @@
 git clone https://github.com/SanjaiPS-tech/IntiOps-Server.git
 cd IntiOps-Server
 
-# Switch to development branch
-git checkout v3-alpha
-
 # Make executable and run
 chmod +x initops.sh
 sudo ./initops.sh
@@ -172,7 +168,7 @@ The script automatically selects models based on available RAM:
 ### Configuration File Example (`config.yaml`)
 
 ```yaml
-# InitOps-Server v3 Configuration
+# InitOps-Server Configuration
 vpn:
   provider: "pangolin"          # pangolin | tailscale | both | none
   
@@ -265,68 +261,63 @@ shellcheck lib/*.sh lib/services/*.sh initops.sh
 
 ---
 
-## 🗺️ Roadmap (v3-alpha → v3-stable)
+## 🗺️ Roadmap
 
-| Phase | Focus | Status |
-|-------|-------|--------|
-| **Core** | OS detection, state management, idempotency | ✅ Done |
-| **VPN** | Pangolin, Tailscale, both, none | 🔄 In Progress |
-| **Docker** | Compose management, service templates | 🔄 In Progress |
-| **Ollama** | Hardware detection, model selection | 🔄 In Progress |
-| **nginx** | Reverse proxy, SSL, basic auth | ⏳ Planned |
-| **Services** | RaspAP, Pi-hole, n8n, Cockpit, Grafana | ⏳ Planned |
-| **Dashboard** | Unified UI, drag-drop, SSO portal | ⏳ Planned |
-| **Testing** | BATS suite, CI pipeline | ⏳ Planned |
-| **Docs** | User guide, API reference | ⏳ Planned |
-
----
-
-## 🔮 Future Enhancements
+### v3.0 (Current — Alpha)
+- [x] Core: OS detection, state management, idempotency framework
+- [ ] VPN: Pangolin, Tailscale, both, none modules
+- [ ] Docker: Compose management, service templates
+- [ ] Ollama: Hardware detection, auto model selection
+- [ ] nginx: Reverse proxy, SSL, basic auth
+- [ ] Services: RaspAP, Pi-hole, n8n, Cockpit, Grafana
+- [ ] Dashboard: Unified UI, drag-drop, SSO portal
+- [ ] Testing: BATS suite, CI pipeline
+- [ ] Docs: User guide, API reference
 
 ### v3.1 — Platform Expansion & Polish
-- [ ] **Ubuntu Core / Snap support** — Immutable OS deployment option
-- [ ] **Fedora / RHEL / AlmaLinux support** — Expand beyond Debian family
-- [ ] **ARM SBC matrix** — Tested configs for Pi 3/4/5, Orange Pi, Radxa, Banana Pi
-- [ ] **x86_64 mini PC profiles** — Beelink, Minisforum, Protectli optimized configs
-- [ ] **Unattended install ISO** — Custom Debian installer with InitOps pre-seeded
+- Ubuntu Core / Snap support (immutable OS)
+- Fedora / RHEL / AlmaLinux support
+- ARM SBC matrix (Pi 3/4/5, Orange Pi, Radxa, Banana Pi)
+- x86_64 mini PC profiles (Beelink, Minisforum, Protectli)
+- Unattended install ISO (custom Debian installer)
 
 ### v3.2 — Service Ecosystem Growth
-- [ ] **Home Assistant** — Docker deployment with supervisor integration
-- [ ] **Portainer** — Container management UI alongside Cockpit
-- [ ] **Uptime Kuma** — Service uptime monitoring dashboard
-- [ ] **AdGuard Home** — Alternative to Pi-hole with DoH/DoT support
-- [ ] **Paperless-ngx** — Document management & OCR pipeline
-- [ ] **Immich** — Self-hosted photo/video backup with AI tagging
-- [ ] **Vaultwarden** — Bitwarden-compatible password manager
-- [ ] **Nextcloud** — File sync, contacts, calendar, Collabora Office
+- Home Assistant (Docker + supervisor)
+- Portainer (container management UI)
+- Uptime Kuma (uptime monitoring)
+- AdGuard Home (DoH/DoT DNS filtering)
+- Paperless-ngx (document management + OCR)
+- Immich (photo/video backup + AI tagging)
+- Vaultwarden (Bitwarden-compatible password manager)
+- Nextcloud (file sync, contacts, calendar, Collabora)
 
 ### v3.3 — AI & Intelligence Layer
-- [ ] **Local RAG pipeline** — Ollama + ChromaDB + custom document ingestion
-- [ ] **n8n AI nodes** — Pre-built workflows for LLM-powered automation
-- [ ] **System health AI** — Log analysis, anomaly detection via local LLM
-- [ ] **Voice interface** — Whisper + Piper TTS for hands-free dashboard control
-- [ ] **Model marketplace** — Curated GGUF models with one-click deploy
+- Local RAG pipeline (Ollama + ChromaDB + ingestion)
+- n8n AI nodes (pre-built LLM workflows)
+- System health AI (log analysis, anomaly detection)
+- Voice interface (Whisper STT + Piper TTS)
+- Model marketplace (curated GGUF one-click deploy)
 
 ### v3.4 — Networking & Edge
-- [ ] **WireGuard mesh** — Native WireGuard config alongside VPN options
-- [ ] **mDNS/DNS-SD** — Service discovery via Avahi for zero-config access
-- [ ] **Taildrop / file sharing** — Secure file transfer between mesh nodes
-- [ ] **Split DNS** — Internal/external DNS views for hybrid deployments
-- [ ] **4G/LTE failover** — ModemManager integration for WAN redundancy
+- WireGuard mesh (native config alongside VPN options)
+- mDNS/DNS-SD (Avahi zero-config service discovery)
+- Taildrop / file sharing (secure mesh file transfer)
+- Split DNS (internal/external views)
+- 4G/LTE failover (ModemManager WAN redundancy)
 
 ### v3.5 — Enterprise & Multi-Node
-- [ ] **Ansible collection** — Deploy InitOps to fleets via Ansible
-- [ ] **Cluster mode** — Multiple nodes with shared config/state
-- [ ] **Centralized logging** — Loki + Promtail integration
-- [ ] **Backup/restore** — Restic/Borg automated backups to S3/Backblaze
-- [ ] **Policy engine** — OPA/Gatekeeper for compliance as code
+- Ansible collection (fleet deployment)
+- Cluster mode (multi-node shared config/state)
+- Centralized logging (Loki + Promtail)
+- Backup/restore (Restic/Borg → S3/Backblaze)
+- Policy engine (OPA/Gatekeeper compliance as code)
 
 ### Platform & Developer Experience
-- [ ] **TUI installer** — `dialog`/`whiptail` based interactive installer (no GUI needed)
-- [ ] **Web-based installer** — Boot into web UI for headless first-boot config
-- [ ] **Plugin SDK** — Third-party service modules via simple shell interface
-- [ ] **Telemetry (opt-in)** — Anonymous usage stats to guide priorities
-- [ ] **VS Code devcontainer** — One-click development environment
+- TUI installer (`dialog`/`whiptail` — no GUI needed)
+- Web-based installer (headless first-boot config)
+- Plugin SDK (third-party service modules)
+- Telemetry (opt-in anonymous usage stats)
+- VS Code devcontainer (one-click dev environment)
 
 ---
 
@@ -336,7 +327,7 @@ shellcheck lib/*.sh lib/services/*.sh initops.sh
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
 3. Commit changes (`git commit -m 'Add amazing feature'`)
 4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request against `v3-alpha`
+5. Open a Pull Request
 
 ### Development Guidelines
 
@@ -377,5 +368,5 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 <div align="center">
   <strong>Built for homelabs, edge deployments, and self-hosted enthusiasts</strong><br>
-  <sub>Deploy target: Debian 13 (Trixie) • Cross-platform from Arch/CachyOS • v3-alpha branch</sub>
+  <sub>Deploy target: Debian 13 (Trixie) • Cross-platform from Arch/CachyOS</sub>
 </div>
