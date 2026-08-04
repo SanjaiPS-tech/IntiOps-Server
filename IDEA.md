@@ -1,72 +1,305 @@
-it is an muli purpose utility server which is the setup script for linux (os: pi, debian,arch,ubuntu,etc)
+# InitOps-Server — Project Specification
 
-project designed to automate the bootstrapping, provisioning, and environment initialization of cloud infrastructure, Kubernetes clusters, or deployment pipelines. It provides modular scripts, Infrastructure-as-Code (IaC) templates, and operational workflows to streamline setting up production-ready environments from scratch.single signin auth for all services.
-
-this project feactures for the user  :-
-->RaspAP
-->docker : pihole
-->docker : n8n(for some automation and for the user uses)
-->firewall : RaspAP
-->docker : ollama(if the sustem is powerful to run the model)
-
-frontend :-
-comman dashboard which we can access all the servise.
-drag and drop ui,
-single auth for all services.
-
-backend :-
-->debian cockpit (loging)
-->grafana
-->docker if required
-
-middle-end :-
-nginx(revers proxy,help for single auth)
+> **Vision**: A modular, cross-platform setup script that transforms any Linux machine (Pi, Debian, Arch, Ubuntu, mini PCs) into a production-ready utility server with unified dashboard, SSO, and self-hosted services.
 
 ---
 
-## Future Enhancements
+## 🎯 Core Concept
+
+**InitOps-Server** automates bootstrapping, provisioning, and environment initialization for:
+- **Raspberry Pi** (3/4/5, Zero 2W)
+- **Debian** 12/13 (Bookworm/Trixie) — *primary deployment target*
+- **Ubuntu** 22.04/24.04 LTS
+- **Arch Linux** / CachyOS (build host support via `--skip-os-check`)
+- **x86_64 mini PCs** (Beelink, Minisforum, Protectli, etc.)
+
+**Key Principles**:
+- **Modular** — Each service independent; enable/disable via config
+- **Idempotent** — Safe to re-run; state tracking prevents duplicate operations
+- **Cross-platform** — Run from any Linux host; dry-run mode for validation
+- **Hardware-aware** — Auto-detects resources (RAM, GPU, arch) for optimal defaults
+- **Single Sign-On** — Unified auth via nginx reverse proxy across all services
+
+---
+
+## 🏗️ Architecture (Three-Layer)
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        InitOps-Server                            │
+├─────────────────────────────────────────────────────────────────┤
+│  ┌──────────────────┐  ┌──────────────────┐  ┌──────────────┐  │
+│  │     Frontend     │  │    Middleware    │  │   Backend    │  │
+│  ├──────────────────┤  ├──────────────────┤  ├──────────────┤  │
+│  │ • Unified Dash.  │  │ • nginx          │  │ • Cockpit    │  │
+│  │ • Drag-drop UI   │  │   (reverse proxy)│  │ • Grafana    │  │
+│  │ • Single Auth    │  │ • Auth Gateway   │  │ • Docker     │  │
+│  │ • Service Widgets│  │ • TLS/SSL        │  │   Services   │  │
+│  └──────────────────┘  └──────────────────┘  └──────────────┘  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+| Layer | Components | Responsibility |
+|-------|------------|----------------|
+| **Frontend** | Dashboard, Drag-and-drop UI, Auth Portal | User-facing unified interface |
+| **Middleware** | nginx (reverse proxy + auth), SSL/TLS termination | Traffic routing, authentication, cert management |
+| **Backend** | Cockpit, Grafana, Docker services (Pi-hole, n8n, Ollama, etc.) | System admin, monitoring, containerized workloads |
+
+---
+
+## 🚀 Core Features (v3 Scope)
+
+### Services Managed
+
+| Service | Type | Description | Deployment |
+|---------|------|-------------|------------|
+| **RaspAP** | Network | Wireless AP management + firewall (UFW/iptables) | Native |
+| **Pi-hole** | Network | DNS-level ad blocking & filtering | Docker |
+| **n8n** | Automation | Workflow automation (user + system tasks) | Docker |
+| **Ollama** | AI | Local LLM inference with hardware-aware model selection | Docker |
+| **Firewall** | Security | UFW/iptables managed via RaspAP integration | Native |
+
+### Management & Monitoring
+
+| Component | Purpose | Access |
+|-----------|---------|--------|
+| **Cockpit** | System administration (logs, services, storage, accounts) | Dashboard / Direct |
+| **Grafana** | Metrics visualization, dashboards, alerting | Dashboard / Direct |
+| **nginx** | Reverse proxy, SSO gateway, TLS termination | All services |
+| **Docker** | Container orchestration for all Dockerized services | CLI / Dashboard |
+
+### Authentication & Access
+
+- **Single Sign-On** — One login for Dashboard, Cockpit, Grafana, n8n, Pi-hole
+- **Role-based access** — Admin / Operator / Viewer (planned)
+- **TLS termination** — Let's Encrypt (public) or self-signed (local)
+- **Auth providers** — Basic auth (default), OIDC, Authelia (planned)
+
+---
+
+## ⚙️ Configuration Design
+
+### VPN Options (Modular, Mutually Exclusive)
+
+| Provider | Mode | Account Required | Notes |
+|----------|------|------------------|-------|
+| **Pangolin** | Mesh/Relay | No | Privacy-first, no signup |
+| **Tailscale** | Mesh | Yes (free tier) | Easy device sharing, MagicDNS |
+| **Both** | Dual | Mixed | Redundancy, flexibility |
+| **None** | Local only | N/A | Air-gapped, isolated |
+
+### Ollama Hardware-Aware Model Selection
+
+| System RAM | Default Model | Quantization | Use Case |
+|------------|---------------|--------------|----------|
+| < 4 GB | `tinyllama:1.1b` | Q4_K_M | Basic chat, testing |
+| 4–8 GB | `llama3.2:3b` | Q4_K_M | General purpose |
+| 8–16 GB | `llama3.1:8b` | Q4_K_M | Balanced quality/speed |
+| 16–32 GB | `llama3.1:8b` + `codellama:7b` | Q4_K_M | Code + chat |
+| 32 GB+ | `llama3.1:70b` | Q4_K_M / Q5_K_M | High quality |
+
+*GPU acceleration (AMD Radeon/ROCm, NVIDIA/CUDA) auto-detected and enabled.*
+
+### Configuration File (`config.yaml`)
+
+```yaml
+# InitOps-Server v3 Configuration
+vpn:
+  provider: "pangolin"           # pangolin | tailscale | both | none
+  
+ollama:
+  enabled: true
+  model: "auto"                  # auto | specific model name
+  gpu_acceleration: true         # Use GPU if available (Radeon/AMD)
+
+services:
+  raspap: true
+  pihole: true
+  n8n: true
+  cockpit: true
+  grafana: true
+
+nginx:
+  domain: "local"                # local | your.domain.com
+  ssl: "self-signed"             # self-signed | letsencrypt | none
+  auth:
+    provider: "basic"            # basic | oidc | authelia
+    users:
+      - "admin:hashed_password"
+
+network:
+  interface: "eth0"              # Primary interface
+  ap_interface: "wlan0"          # For RaspAP (Pi only)
+```
+
+Generated via: `./initops.sh --generate-config`
+
+---
+
+## 🛠️ Installation Modes
+
+| Mode | Command | Use Case |
+|------|---------|----------|
+| **Interactive** | `sudo ./initops.sh` | First-time setup, guided configuration |
+| **Dry-run** | `./initops.sh --skip-os-check --dry-run` | Preview changes, validate config |
+| **Non-interactive** | `./initops.sh --config config.yaml --non-interactive` | Automation, CI/CD, re-deploys |
+| **Remote** | `./initops.sh --target user@host` | Headless Pi, edge devices |
+| **Cross-platform** | `./initops.sh --skip-os-check` | Run from Arch/macOS to Debian target |
+
+---
+
+## 📁 Project Structure (Planned)
+
+```
+InitOps-Server/
+├── initops.sh                 # Main entry point
+├── lib/
+│   ├── core.sh                # Core utilities (logging, state, OS detection)
+│   ├── vpn.sh                 # VPN module (Pangolin/Tailscale)
+│   ├── docker.sh              # Docker + compose management
+│   ├── ollama.sh              # Ollama hardware-aware deployment
+│   ├── nginx.sh               # Reverse proxy + auth
+│   └── services/              # Individual service modules
+│       ├── raspap.sh
+│       ├── pihole.sh
+│       ├── n8n.sh
+│       ├── cockpit.sh
+│       └── grafana.sh
+├── config/
+│   ├── default.yaml           # Default configuration
+│   └── examples/              # Example configs (pi.yaml, server.yaml, minimal.yaml)
+├── state/
+│   └── .initops-state         # Idempotency tracking (auto-generated)
+├── tests/
+│   └── bats/                  # BATS integration tests
+└── docs/                      # Documentation
+    ├── architecture.md
+    ├── vpn-setup.md
+    └── troubleshooting.md
+```
+
+---
+
+## 🔧 Technical Requirements
+
+### Hardware (Minimum → Recommended)
+
+| Resource | Minimum | Recommended | Notes |
+|----------|---------|-------------|-------|
+| **CPU** | 2+ cores (ARM64/x86_64) | 4+ cores | Pi 4/5, x86_64 mini PCs |
+| **RAM** | 2 GB | 8 GB+ | 4 GB+ for Ollama |
+| **Storage** | 16 GB free | 64 GB+ | SSD/NVMe preferred |
+| **Network** | Ethernet | 1 Gbps | WiFi for AP mode only |
+
+### Software Dependencies
+
+| Requirement | Versions |
+|-------------|----------|
+| **OS** | Raspberry Pi OS, Debian 12/13, Ubuntu 22.04/24.04, Arch |
+| **Privileges** | `sudo` required |
+| **Tools** | `curl`, `git`, `bash` (pre-installed) |
+| **Remote Host** | Any Linux (with `--skip-os-check`) |
+
+---
+
+## 🗺️ Roadmap
+
+### v3.0 (Current — Alpha)
+- [x] Core: OS detection, state management, idempotency framework
+- [ ] VPN: Pangolin, Tailscale, both, none modules
+- [ ] Docker: Compose management, service templates
+- [ ] Ollama: Hardware detection, auto model selection
+- [ ] nginx: Reverse proxy, SSL, basic auth
+- [ ] Services: RaspAP, Pi-hole, n8n, Cockpit, Grafana
+- [ ] Dashboard: Unified UI, drag-drop, SSO portal
+- [ ] Testing: BATS suite, CI pipeline
+- [ ] Docs: User guide, API reference
 
 ### v3.1 — Platform Expansion & Polish
-- Ubuntu Core / Snap support — Immutable OS deployment option
-- Fedora / RHEL / AlmaLinux support — Expand beyond Debian family
-- ARM SBC matrix — Tested configs for Pi 3/4/5, Orange Pi, Radxa, Banana Pi
-- x86_64 mini PC profiles — Beelink, Minisforum, Protectli optimized configs
-- Unattended install ISO — Custom Debian installer with InitOps pre-seeded
+- Ubuntu Core / Snap support (immutable OS)
+- Fedora / RHEL / AlmaLinux support
+- ARM SBC matrix (Pi 3/4/5, Orange Pi, Radxa, Banana Pi)
+- x86_64 mini PC profiles (Beelink, Minisforum, Protectli)
+- Unattended install ISO (custom Debian installer)
 
 ### v3.2 — Service Ecosystem Growth
-- Home Assistant — Docker deployment with supervisor integration
-- Portainer — Container management UI alongside Cockpit
-- Uptime Kuma — Service uptime monitoring dashboard
-- AdGuard Home — Alternative to Pi-hole with DoH/DoT support
-- Paperless-ngx — Document management & OCR pipeline
-- Immich — Self-hosted photo/video backup with AI tagging
-- Vaultwarden — Bitwarden-compatible password manager
-- Nextcloud — File sync, contacts, calendar, Collabora Office
+- Home Assistant (Docker + supervisor)
+- Portainer (container management UI)
+- Uptime Kuma (uptime monitoring)
+- AdGuard Home (DoH/DoT DNS filtering)
+- Paperless-ngx (document management + OCR)
+- Immich (photo/video backup + AI tagging)
+- Vaultwarden (Bitwarden-compatible password manager)
+- Nextcloud (file sync, contacts, calendar, Collabora)
 
 ### v3.3 — AI & Intelligence Layer
-- Local RAG pipeline — Ollama + ChromaDB + custom document ingestion
-- n8n AI nodes — Pre-built workflows for LLM-powered automation
-- System health AI — Log analysis, anomaly detection via local LLM
-- Voice interface — Whisper + Piper TTS for hands-free dashboard control
-- Model marketplace — Curated GGUF models with one-click deploy
+- Local RAG pipeline (Ollama + ChromaDB + ingestion)
+- n8n AI nodes (pre-built LLM workflows)
+- System health AI (log analysis, anomaly detection)
+- Voice interface (Whisper STT + Piper TTS)
+- Model marketplace (curated GGUF one-click deploy)
 
 ### v3.4 — Networking & Edge
-- WireGuard mesh — Native WireGuard config alongside VPN options
-- mDNS/DNS-SD — Service discovery via Avahi for zero-config access
-- Taildrop / file sharing — Secure file transfer between mesh nodes
-- Split DNS — Internal/external DNS views for hybrid deployments
-- 4G/LTE failover — ModemManager integration for WAN redundancy
+- WireGuard mesh (native config alongside VPN options)
+- mDNS/DNS-SD (Avahi zero-config service discovery)
+- Taildrop / file sharing (secure mesh file transfer)
+- Split DNS (internal/external views)
+- 4G/LTE failover (ModemManager WAN redundancy)
 
 ### v3.5 — Enterprise & Multi-Node
-- Ansible collection — Deploy InitOps to fleets via Ansible
-- Cluster mode — Multiple nodes with shared config/state
-- Centralized logging — Loki + Promtail integration
-- Backup/restore — Restic/Borg automated backups to S3/Backblaze
-- Policy engine — OPA/Gatekeeper for compliance as code
+- Ansible collection (fleet deployment)
+- Cluster mode (multi-node shared config/state)
+- Centralized logging (Loki + Promtail)
+- Backup/restore (Restic/Borg → S3/Backblaze)
+- Policy engine (OPA/Gatekeeper compliance as code)
 
 ### Platform & Developer Experience
-- TUI installer — dialog/whiptail based interactive installer (no GUI needed)
-- Web-based installer — Boot into web UI for headless first-boot config
-- Plugin SDK — Third-party service modules via simple shell interface
-- Telemetry (opt-in) — Anonymous usage stats to guide priorities
-- VS Code devcontainer — One-click development environment
+- TUI installer (`dialog`/`whiptail` — no GUI needed)
+- Web-based installer (headless first-boot config)
+- Plugin SDK (third-party service modules)
+- Telemetry (opt-in anonymous usage stats)
+- VS Code devcontainer (one-click dev environment)
+
+---
+
+## 🧪 Testing Strategy
+
+- **Unit**: BATS tests per module (`tests/bats/*.bats`)
+- **Integration**: Full deploy on Pi 4, Pi 5, x86_64 VM
+- **Lint**: `shellcheck` on all `.sh` files (CI gate)
+- **Idempotency**: Re-run test suite on configured systems
+
+---
+
+## 🤝 Contributing Guidelines
+
+1. Fork → feature branch (`feature/amazing-feature`)
+2. Follow **idempotency first** — every operation re-runnable
+3. Use `lib/core.sh` state functions (`state_set`, `state_get`, `state_check`)
+4. Modular design — new services in `lib/services/`
+5. Shellcheck clean — `shellcheck lib/*.sh lib/services/*.sh`
+6. Test-driven — add BATS tests for new features
+7. PR against `v3-alpha` branch
+
+---
+
+## 📄 License
+
+MIT License — see [LICENSE](LICENSE)
+
+---
+
+## 🙏 Acknowledgments
+
+- [RaspAP](https://raspap.com/) — Wireless AP management
+- [Pi-hole](https://pi-hole.net/) — Network-wide ad blocking
+- [n8n](https://n8n.io/) — Workflow automation
+- [Ollama](https://ollama.ai/) — Local LLM inference
+- [Cockpit](https://cockpit-project.org/) — Server admin UI
+- [Grafana](https://grafana.com/) — Observability platform
+- [Pangolin](https://pangolin.com/) — No-account VPN
+- [Tailscale](https://tailscale.com/) — Mesh VPN
+
+---
+
+> **Status**: v3-alpha • Active development on `v3-alpha` branch • Deploy target: Debian 13 (Trixie) • Cross-platform from Arch/CachyOS
