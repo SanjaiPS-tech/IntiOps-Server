@@ -42,7 +42,7 @@
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### Component Mapping (from IDEA.md)
+### Component Mapping
 
 | Layer | Components | Purpose |
 |-------|------------|---------|
