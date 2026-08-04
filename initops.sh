@@ -411,11 +411,13 @@ print_summary() {
     [[ "${CONFIG[grafana_enabled]}" == "true" ]] && echo -e "${GREEN}✓${NC} Grafana installed"
     echo
     echo -e "${BOLD}Next Steps:${NC}"
-    echo -e "  • Access dashboard at: ${CYAN}https://$(hostname -I | awk '{print $1}')${NC}"
-    echo -e "  • Cockpit: ${CYAN}https://$(hostname -I | awk '{print $1}'):9090${NC}"
-    echo -e "  • Grafana: ${CYAN}http://$(hostname -I | awk '{print $1}'):3000${NC}"
-    [[ "${CONFIG[n8n_enabled]}" == "true" ]] && echo -e "  • n8n: ${CYAN}http://$(hostname -I | awk '{print $1}'):5678${NC}"
-    [[ "${CONFIG[pihole_enabled]}" == "true" ]] && echo -e "  • Pi-hole: ${CYAN}http://$(hostname -I | awk '{print $1}'):8080/admin${NC}"
+    local primary_ip
+    primary_ip=$(get_primary_ip)
+    echo -e "  • Access dashboard at: ${CYAN}https://${primary_ip}${NC}"
+    echo -e "  • Cockpit: ${CYAN}https://${primary_ip}:9090${NC}"
+    echo -e "  • Grafana: ${CYAN}http://${primary_ip}:3000${NC}"
+    [[ "${CONFIG[n8n_enabled]}" == "true" ]] && echo -e "  • n8n: ${CYAN}http://${primary_ip}:5678${NC}"
+    [[ "${CONFIG[pihole_enabled]}" == "true" ]] && echo -e "  • Pi-hole: ${CYAN}http://${primary_ip}:8080/admin${NC}"
     echo
 }
 
