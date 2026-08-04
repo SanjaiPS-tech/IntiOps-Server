@@ -7,18 +7,24 @@
 ## 🎯 Core Concept
 
 **InitOps-Server** automates bootstrapping, provisioning, and environment initialization for:
+
 - **Raspberry Pi** (3/4/5, Zero 2W)
 - **Debian** 12/13 (Bookworm/Trixie) — *primary deployment target*
 - **Ubuntu** 22.04/24.04 LTS
 - **Arch Linux** / CachyOS (build host support via `--skip-os-check`)
 - **x86_64 mini PCs** (Beelink, Minisforum, Protectli, etc.)
 
-**Key Principles**:
-- **Modular** — Each service independent; enable/disable via config
-- **Idempotent** — Safe to re-run; state tracking prevents duplicate operations
-- **Cross-platform** — Run from any Linux host; dry-run mode for validation
-- **Hardware-aware** — Auto-detects resources (RAM, GPU, arch) for optimal defaults
-- **Single Sign-On** — Unified auth via nginx reverse proxy across all services
+### Key Principles
+
+| Principle | Implementation |
+|-----------|----------------|
+| **Modular** | Each service independent; enable/disable via config |
+| **Idempotent** | Safe to re-run; state tracking prevents duplicate operations |
+| **Cross-platform** | Run from any Linux host; dry-run mode for validation |
+| **Hardware-aware** | Auto-detects resources (RAM, GPU, arch) for optimal defaults |
+| **Single Sign-On** | Unified auth via nginx reverse proxy across all services |
+| **Privacy-first** | No-account VPN options (Pangolin), local-first AI (Ollama) |
+| **Edge-ready** | Works on ARM SBCs, headless, with WiFi AP fallback |
 
 ---
 
@@ -45,19 +51,27 @@
 | **Middleware** | nginx (reverse proxy + auth), SSL/TLS termination | Traffic routing, authentication, cert management |
 | **Backend** | Cockpit, Grafana, Docker services (Pi-hole, n8n, Ollama, etc.) | System admin, monitoring, containerized workloads |
 
+### Data Flow
+
+```
+User → [Browser] → nginx (TLS + Auth) → Service Backends
+                    ↓
+              [Dashboard UI] ←→ [Service Widgets] ←→ [Individual UIs]
+```
+
 ---
 
 ## 🚀 Core Features (v3 Scope)
 
 ### Services Managed
 
-| Service | Type | Description | Deployment |
-|---------|------|-------------|------------|
-| **RaspAP** | Network | Wireless AP management + firewall (UFW/iptables) | Native |
-| **Pi-hole** | Network | DNS-level ad blocking & filtering | Docker |
-| **n8n** | Automation | Workflow automation (user + system tasks) | Docker |
-| **Ollama** | AI | Local LLM inference with hardware-aware model selection | Docker |
-| **Firewall** | Security | UFW/iptables managed via RaspAP integration | Native |
+| Service | Type | Description | Deployment | Config Key |
+|---------|------|-------------|------------|------------|
+| **RaspAP** | Network | Wireless AP management + firewall (UFW/iptables) | Native | `services.raspap` |
+| **Pi-hole** | Network | DNS-level ad blocking & filtering | Docker | `services.pihole` |
+| **n8n** | Automation | Workflow automation (user + system tasks) | Docker | `services.n8n` |
+| **Ollama** | AI | Local LLM inference with hardware-aware model selection | Docker | `ollama.enabled` |
+| **Firewall** | Security | UFW/iptables managed via RaspAP integration | Native | `services.raspap` |
 
 ### Management & Monitoring
 
@@ -81,12 +95,17 @@
 
 ### VPN Options (Modular, Mutually Exclusive)
 
-| Provider | Mode | Account Required | Notes |
-|----------|------|------------------|-------|
+| Provider | Mode | Account Required | Best For |
+|----------|------|------------------|----------|
 | **Pangolin** | Mesh/Relay | No | Privacy-first, no signup |
 | **Tailscale** | Mesh | Yes (free tier) | Easy device sharing, MagicDNS |
 | **Both** | Dual | Mixed | Redundancy, flexibility |
 | **None** | Local only | N/A | Air-gapped, isolated |
+
+```yaml
+vpn:
+  provider: "pangolin"   # pangolin | tailscale | both | none
+```
 
 ### Ollama Hardware-Aware Model Selection
 
@@ -98,9 +117,16 @@
 | 16–32 GB | `llama3.1:8b` + `codellama:7b` | Q4_K_M | Code + chat |
 | 32 GB+ | `llama3.1:70b` | Q4_K_M / Q5_K_M | High quality |
 
-*GPU acceleration (AMD Radeon/ROCm, NVIDIA/CUDA) auto-detected and enabled.*
+> GPU acceleration (AMD Radeon/ROCm, NVIDIA/CUDA) auto-detected and enabled.
 
-### Configuration File (`config.yaml`)
+```yaml
+ollama:
+  enabled: true
+  model: "auto"              # auto | specific model name
+  gpu_acceleration: true     # Use GPU if available
+```
+
+### Complete Configuration File (`config.yaml`)
 
 ```yaml
 # InitOps-Server v3 Configuration
@@ -202,9 +228,23 @@ InitOps-Server/
 
 ---
 
+## 🎯 Design Decisions & Rationale
+
+| Decision | Rationale | Trade-off |
+|----------|-----------|-----------|
+| **Bash + BATS** | Universal on Linux; no runtime dependencies | Limited data structures; mitigated with helper libs |
+| **State file (`.initops-state`)** | Simple idempotency without external DB | File-based; not distributed (single-node v3) |
+| **nginx for SSO** | Mature, performant, supports OIDC/Authhelia | More complex than Traefik/Caddy; chosen for Debian compatibility |
+| **Docker for services** | Isolation, easy updates, compose orchestration | Overhead on Pi Zero; native alternatives documented |
+| **Pangolin as default VPN** | No account required; aligns with privacy-first | Smaller community than Tailscale; both offered |
+| **Debian 13 primary target** | Stable, long-term support, Raspberry Pi OS base | Newer packages may need backports; documented |
+
+---
+
 ## 🗺️ Roadmap
 
 ### v3.0 (Current — Alpha)
+
 - [x] Core: OS detection, state management, idempotency framework
 - [ ] VPN: Pangolin, Tailscale, both, none modules
 - [ ] Docker: Compose management, service templates
@@ -268,6 +308,7 @@ InitOps-Server/
 - **Integration**: Full deploy on Pi 4, Pi 5, x86_64 VM
 - **Lint**: `shellcheck` on all `.sh` files (CI gate)
 - **Idempotency**: Re-run test suite on configured systems
+- **Cross-platform**: Test `--skip-os-check` from Arch → Debian VM
 
 ---
 
