@@ -142,20 +142,6 @@ sudo ./initops.sh
 | `both` | Both Pangolin and Tailscale | Redundancy, flexibility |
 | `none` | No VPN (local network only) | Air-gapped, local-only |
 
-### Ollama Model Selection (Auto)
-
-The script automatically selects models based on available RAM:
-
-| RAM | Default Model(s) | Use Case |
-|-----|------------------|----------|
-| < 4 GB | `tinyllama:1.1b` | Basic chat, testing |
-| 4–8 GB | `llama3.2:3b` | General purpose |
-| 8–16 GB | `llama3.1:8b` | Balanced quality/speed |
-| 16–32 GB | `llama3.1:8b` + `codellama:7b` | Code + chat |
-| 32 GB+ | `llama3.1:70b` (quantized) | High quality |
-
-**Override**: `--model <model-name>` or set in `config.yaml`.
-
 ### Configuration File Example (`config.yaml`)
 
 ```yaml
