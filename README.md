@@ -91,7 +91,6 @@
 
 | Requirement | Details |
 |-------------|---------|
-| **OS** | Linux (systemd-based distributions) |
 | **Privileges** | `sudo` access required |
 | **Tools** | `curl`, `git`, `bash` (pre-installed on most distros) |
 | **Remote Host** | Any Linux |
