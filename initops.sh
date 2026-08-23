@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # InitOps-Server - Multi-purpose utility server setup script for Linux
-# Main entry point
+# Main entry point - RESTRUCTURED VERSION
 
 set -euo pipefail
 
@@ -27,43 +27,29 @@ readonly BOLD='\033[1m'
 readonly NC='\033[0m' # No Color
 
 # ============================================================================
-# SOURCE LIBRARIES
+# SOURCE LIBRARIES (NEW MODULAR SYSTEM)
 # ============================================================================
 
-# shellcheck source=lib/core.sh
+# Core libraries (load first)
 source "${LIB_DIR}/core.sh"
+source "${LIB_DIR}/logging.sh"
+source "${LIB_DIR}/config.sh"
+source "${LIB_DIR}/services/registry.sh"
+source "${LIB_DIR}/health.sh"
+source "${LIB_DIR}/backup.sh"
+source "${LIB_DIR}/dashboard.sh"
 
-# shellcheck source=lib/vpn.sh
+# Service modules
 source "${LIB_DIR}/vpn.sh"
-
-# shellcheck source=lib/docker.sh
 source "${LIB_DIR}/docker.sh"
-
-# shellcheck source=lib/ollama.sh
 source "${LIB_DIR}/ollama.sh"
-
-# shellcheck source=lib/nginx.sh
 source "${LIB_DIR}/nginx.sh"
-
-# shellcheck source=lib/services/raspap.sh
 source "${LIB_DIR}/services/raspap.sh"
-
-# shellcheck source=lib/services/pihole.sh
 source "${LIB_DIR}/services/pihole.sh"
-
-# shellcheck source=lib/services/n8n.sh
 source "${LIB_DIR}/services/n8n.sh"
-
-# shellcheck source=lib/services/samba.sh
 source "${LIB_DIR}/services/samba.sh"
-
-# shellcheck source=lib/services/sterling-pdf.sh
 source "${LIB_DIR}/services/sterling-pdf.sh"
-
-# shellcheck source=lib/services/cockpit.sh
 source "${LIB_DIR}/services/cockpit.sh"
-
-# shellcheck source=lib/services/grafana.sh
 source "${LIB_DIR}/services/grafana.sh"
 
 # ============================================================================
@@ -99,7 +85,15 @@ OPTIONS:
     --skip-os-check             Skip OS compatibility check (for dry-run from non-Debian)
     --dry-run                   Show what would be done without executing
     --reset-state               Reset installation state (use with caution)
-    --module MODULE             Run only specific module (vpn|docker|ollama|nginx|raspap|pihole|n8n|samba|sterling-pdf|cockpit|grafana)
+    --module MODULE             Run only specific module
+    --list-modules              List all available modules
+    --health-check              Run health checks on all services
+    --backup-full               Create full system backup
+    --backup-list               List available backups
+    --backup-clean              Clean old backups
+    --dashboard-install         Install web dashboard
+    --dashboard-start           Start dashboard server
+    --discover                  Generate service discovery JSON
 
 EXAMPLES:
     # Interactive setup (recommended for first run)
@@ -119,31 +113,27 @@ EXAMPLES:
     # Run only VPN module
     sudo ./initops.sh --module vpn
 
+    # Health check all services
+    sudo ./initops.sh --health-check
+
+    # Full backup
+    sudo ./initops.sh --backup-full
+
+    # Install and start dashboard
+    sudo ./initops.sh --dashboard-install
+    sudo ./initops.sh --dashboard-start
+
+    # Generate service discovery for external tools
+    sudo ./initops.sh --discover
+
 EOF
 }
 
 # ============================================================================
-# CONFIGURATION HANDLING
+# CONFIGURATION HANDLING (ENHANCED)
 # ============================================================================
 
-declare -A CONFIG=(
-    [vpn_provider]="pangolin"
-    [ollama_enabled]="true"
-    [ollama_model]="auto"
-    [ollama_gpu]="true"
-    [raspap_enabled]="true"
-    [pihole_enabled]="true"
-    [n8n_enabled]="true"
-    [samba_enabled]="true"
-    [sterling_pdf_enabled]="true"
-    [cockpit_enabled]="true"
-    [grafana_enabled]="true"
-    [nginx_domain]="local"
-    [nginx_ssl]="self-signed"
-    [nginx_auth_provider]="basic"
-    [network_interface]="eth0"
-    [ap_interface]="wlan0"
-)
+declare -A CONFIG=()
 
 parse_args() {
     local non_interactive=false
@@ -154,6 +144,14 @@ parse_args() {
     local target=""
     local config_file=""
     local single_module=""
+    local list_modules=false
+    local health_check=false
+    local backup_full=false
+    local backup_list=false
+    local backup_clean=false
+    local dashboard_install=false
+    local dashboard_start=false
+    local discover=false
 
     while [[ $# -gt 0 ]]; do
         case $1 in
@@ -197,6 +195,38 @@ parse_args() {
                 single_module="$2"
                 shift 2
                 ;;
+            --list-modules)
+                list_modules=true
+                shift
+                ;;
+            --health-check)
+                health_check=true
+                shift
+                ;;
+            --backup-full)
+                backup_full=true
+                shift
+                ;;
+            --backup-list)
+                backup_list=true
+                shift
+                ;;
+            --backup-clean)
+                backup_clean=true
+                shift
+                ;;
+            --dashboard-install)
+                dashboard_install=true
+                shift
+                ;;
+            --dashboard-start)
+                dashboard_start=true
+                shift
+                ;;
+            --discover)
+                discover=true
+                shift
+                ;;
             *)
                 log_error "Unknown option: $1"
                 print_usage
@@ -214,79 +244,50 @@ parse_args() {
     export TARGET="${target}"
     export CONFIG_FILE="${config_file}"
     export SINGLE_MODULE="${single_module}"
+    export LIST_MODULES="${list_modules}"
+    export HEALTH_CHECK="${health_check}"
+    export BACKUP_FULL="${backup_full}"
+    export BACKUP_LIST="${backup_list}"
+    export BACKUP_CLEAN="${backup_clean}"
+    export DASHBOARD_INSTALL="${dashboard_install}"
+    export DASHBOARD_START="${dashboard_start}"
+    export DISCOVER="${discover}"
 }
 
 load_config_file() {
     if [[ -n "${CONFIG_FILE}" && -f "${CONFIG_FILE}" ]]; then
         log_info "Loading configuration from ${CONFIG_FILE}"
-        # Simple YAML parsing for key: value pairs
-        while IFS=':' read -r key value; do
-            key=$(echo "$key" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
-            value=$(echo "$value" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s/^"//; s/"$//; s/^'"'"'//; s/'"'"'$//')
-            if [[ -n "$key" && "$key" != \#* ]]; then
-                CONFIG["$key"]="$value"
-            fi
-        done < <(grep -E '^[[:space:]]*[a-z_]+:' "${CONFIG_FILE}" | sed 's/^[[:space:]]*//')
+        config_load_file "${CONFIG_FILE}"
     fi
 }
 
 generate_config_template() {
-    cat << 'EOF'
-# InitOps-Server Configuration
-# Generate with: ./initops.sh --generate-config > config.yaml
-
-vpn:
-  provider: "pangolin"          # pangolin | tailscale | both | none
-
-ollama:
-  enabled: true
-  model: "auto"                 # auto | specific model name (e.g., llama3.1:8b)
-  gpu_acceleration: true        # Use GPU if available
-
-services:
-  raspap: true
-  pihole: true
-  n8n: true
-  samba: true
-  sterling_pdf: true
-  cockpit: true
-  grafana: true
-
-nginx:
-  domain: "local"               # local | your.domain.com
-  ssl: "self-signed"            # self-signed | letsencrypt | none
-  auth:
-    provider: "basic"           # basic | oidc | authelia
-    users:
-      - "admin:hashed_password"
-
-network:
-  interface: "eth0"             # Primary interface
-  ap_interface: "wlan0"         # For RaspAP (wireless interfaces)
-EOF
+    config_generate_template
 }
 
 # ============================================================================
-# MAIN INSTALLATION FLOW
+# MODULE EXECUTION
 # ============================================================================
 
 run_module() {
     local module="$1"
-    case "$module" in
+    log_info "Running module: ${module}"
+    
+    case "${module}" in
         vpn)
-            install_vpn "${CONFIG[vpn_provider]}"
+            install_vpn "${CONFIG[vpn_provider]:-pangolin}"
             ;;
         docker)
             install_docker
             ;;
         ollama)
-            install_ollama "${CONFIG[ollama_model]}" "${CONFIG[ollama_gpu]}"
+            install_ollama "${CONFIG[ollama_model]:-auto}" "${CONFIG[ollama_gpu]:-true}"
             ;;
         nginx)
             setup_nginx
             ;;
         raspap)
-            install_raspap "${CONFIG[network_interface]}" "${CONFIG[ap_interface]}"
+            install_raspap "${CONFIG[network_interface]:-eth0}" "${CONFIG[ap_interface]:-wlan0}"
             ;;
         pihole)
             install_pihole
@@ -306,8 +307,15 @@ run_module() {
         grafana)
             install_grafana
             ;;
+        prometheus)
+            install_prometheus_stack
+            ;;
+        dashboard)
+            dashboard_install
+            ;;
         *)
-            log_error "Unknown module: $module"
+            log_error "Unknown module: ${module}"
+            log_info "Available modules: $(service_list | cut -d: -f1 | tr '\n' ' ')"
             return 1
             ;;
     esac
@@ -315,81 +323,96 @@ run_module() {
 
 run_full_installation() {
     log_info "Starting full installation..."
-
-    # Core setup
-    log_step "1/11" "Updating system packages"
-    update_system
-
-    log_step "2/11" "Installing base dependencies"
-    install_base_deps
-
-    # VPN
-    log_step "3/11" "Setting up VPN (${CONFIG[vpn_provider]})"
-    install_vpn "${CONFIG[vpn_provider]}"
-
-    # Docker
-    log_step "4/11" "Installing Docker"
-    install_docker
-
-    # Ollama
-    if [[ "${CONFIG[ollama_enabled]}" == "true" ]]; then
-        log_step "5/11" "Deploying Ollama with hardware-aware model selection"
-        install_ollama "${CONFIG[ollama_model]}" "${CONFIG[ollama_gpu]}"
-    else
-        log_step "5/11" "Skipping Ollama (disabled in config)" ""
-    fi
-
-    # nginx
-    log_step "6/11" "Configuring nginx reverse proxy"
-    setup_nginx
-
-    # Services
-    local service_num=7
-    if [[ "${CONFIG[raspap_enabled]}" == "true" ]]; then
-        log_step "${service_num}/11" "Installing RaspAP"
-        install_raspap "${CONFIG[network_interface]}" "${CONFIG[ap_interface]}"
-        ((service_num++))
-    fi
-
-    if [[ "${CONFIG[pihole_enabled]}" == "true" ]]; then
-        log_step "${service_num}/11" "Installing Pi-hole"
-        install_pihole
-        ((service_num++))
-    fi
-
-    if [[ "${CONFIG[n8n_enabled]}" == "true" ]]; then
-        log_step "${service_num}/11" "Installing n8n"
-        install_n8n
-        ((service_num++))
-    fi
-
-    if [[ "${CONFIG[samba_enabled]}" == "true" ]]; then
-        log_step "${service_num}/11" "Installing Samba"
-        install_samba
-        ((service_num++))
-    fi
-
-    if [[ "${CONFIG[sterling_pdf_enabled]}" == "true" ]]; then
-        log_step "${service_num}/11" "Installing Sterling PDF"
-        install_sterling_pdf
-        ((service_num++))
-    fi
-
-    if [[ "${CONFIG[cockpit_enabled]}" == "true" ]]; then
-        log_step "${service_num}/11" "Installing Cockpit"
-        install_cockpit
-        ((service_num++))
-    fi
-
-    if [[ "${CONFIG[grafana_enabled]}" == "true" ]]; then
-        log_step "${service_num}/11" "Installing Grafana"
-        install_grafana
-        ((service_num++))
-    fi
-
+    
+    # Get enabled services in dependency order
+    local enabled_services=()
+    for svc in "${SERVICE_INSTALL_ORDER[@]}"; do
+        if config_service_enabled "${svc}"; then
+            enabled_services+=("${svc}")
+        fi
+    done
+    
+    # Resolve installation order with dependencies
+    local install_order
+    install_order=$(service_get_install_order "${enabled_services[@]}")
+    
+    log_info "Installation order: ${install_order}"
+    
+    local step=1
+    local total=${#install_order[@]}
+    
+    for svc in ${install_order}; do
+        log_step "${step}" "${total}" "Installing ${svc}"
+        
+        local install_func
+        install_func=$(service_get_install_func "${svc}")
+        
+        if [[ -n "${install_func}" && "${install_func}" != "" ]]; then
+            if declare -f "${install_func}" >/dev/null; then
+                run_with_error_handling "${svc}" "${install_func}"
+            else
+                log_error "Install function '${install_func}' not found for service '${svc}'"
+                return 1
+            fi
+        else
+            log_warn "No install function for service '${svc}'"
+        fi
+        
+        ((step++))
+    done
+    
     log_success "Installation complete!"
     print_summary
 }
+
+# ============================================================================
+# NEW COMMAND HANDLERS
+# ============================================================================
+
+cmd_list_modules() {
+    echo "Available modules:"
+    service_list
+}
+
+cmd_health_check() {
+    log_info "Running health checks..."
+    logging_init
+    health_check_all || true
+}
+
+cmd_backup_full() {
+    log_info "Creating full backup..."
+    logging_init
+    backup_full
+}
+
+cmd_backup_list() {
+    backup_list
+}
+
+cmd_backup_clean() {
+    backup_clean
+}
+
+cmd_dashboard_install() {
+    dashboard_install
+}
+
+cmd_dashboard_start() {
+    log_info "Starting dashboard server on port ${DASHBOARD_PORT:-8081}..."
+    cd /opt/initops-dashboard && python3 server.py "${DASHBOARD_PORT:-8081}"
+}
+
+cmd_discover() {
+    logging_init
+    service_discovery_generate
+    service_discovery_traefik
+    log_success "Service discovery generated"
+}
+
+# ============================================================================
+# SUMMARY
+# ============================================================================
 
 print_summary() {
     echo
@@ -397,27 +420,60 @@ print_summary() {
     echo -e "${BOLD}                    INSTALLATION SUMMARY${NC}"
     echo -e "${CYAN}${BOLD}═══════════════════════════════════════════════════════════════${NC}"
     echo
-    echo -e "${GREEN}✓${NC} System updated and base dependencies installed"
-    echo -e "${GREEN}✓${NC} VPN: ${CONFIG[vpn_provider]}"
-    echo -e "${GREEN}✓${NC} Docker installed"
-    [[ "${CONFIG[ollama_enabled]}" == "true" ]] && echo -e "${GREEN}✓${NC} Ollama deployed (model: ${CONFIG[ollama_model]})"
-    echo -e "${GREEN}✓${NC} nginx reverse proxy configured"
-    [[ "${CONFIG[raspap_enabled]}" == "true" ]] && echo -e "${GREEN}✓${NC} RaspAP installed"
-    [[ "${CONFIG[pihole_enabled]}" == "true" ]] && echo -e "${GREEN}✓${NC} Pi-hole installed"
-    [[ "${CONFIG[n8n_enabled]}" == "true" ]] && echo -e "${GREEN}✓${NC} n8n installed"
-    [[ "${CONFIG[samba_enabled]}" == "true" ]] && echo -e "${GREEN}✓${NC} Samba installed"
-    [[ "${CONFIG[sterling_pdf_enabled]}" == "true" ]] && echo -e "${GREEN}✓${NC} Sterling PDF installed"
-    [[ "${CONFIG[cockpit_enabled]}" == "true" ]] && echo -e "${GREEN}✓${NC} Cockpit installed"
-    [[ "${CONFIG[grafana_enabled]}" == "true" ]] && echo -e "${GREEN}✓${NC} Grafana installed"
-    echo
-    echo -e "${BOLD}Next Steps:${NC}"
+    
     local primary_ip
     primary_ip=$(get_primary_ip)
-    echo -e "  • Access dashboard at: ${CYAN}https://${primary_ip}${NC}"
+    
+    # Core
+    echo -e "${GREEN}✓${NC} System updated and base dependencies installed"
+    echo -e "${GREEN}✓${NC} Docker installed"
+    
+    # VPN
+    if config_service_enabled "vpn_pangolin"; then
+        echo -e "${GREEN}✓${NC} VPN: Pangolin"
+    fi
+    if config_service_enabled "vpn_tailscale"; then
+        echo -e "${GREEN}✓${NC} VPN: Tailscale"
+    fi
+    
+    # Services
+    local services=(
+        "ollama:Ollama deployed (model: ${CONFIG[ollama_model]:-auto})"
+        "nginx:Nginx reverse proxy configured"
+        "raspap:RaspAP installed"
+        "pihole:Pi-hole installed"
+        "n8n:n8n installed"
+        "samba:Samba installed"
+        "sterling_pdf:Sterling PDF installed"
+        "cockpit:Cockpit installed"
+        "grafana:Grafana installed"
+        "prometheus_stack:Prometheus stack installed"
+    )
+    
+    for entry in "${services[@]}"; do
+        local svc="${entry%%:*}"
+        local msg="${entry#*:}"
+        if config_service_enabled "${svc}"; then
+            echo -e "${GREEN}✓${NC} ${msg}"
+        fi
+    done
+    
+    echo
+    echo -e "${BOLD}Next Steps:${NC}"
+    echo -e "  • Access dashboard at: ${CYAN}https://${primary_ip}/dashboard${NC}"
     echo -e "  • Cockpit: ${CYAN}https://${primary_ip}:9090${NC}"
     echo -e "  • Grafana: ${CYAN}http://${primary_ip}:3000${NC}"
-    [[ "${CONFIG[n8n_enabled]}" == "true" ]] && echo -e "  • n8n: ${CYAN}http://${primary_ip}:5678${NC}"
-    [[ "${CONFIG[pihole_enabled]}" == "true" ]] && echo -e "  • Pi-hole: ${CYAN}http://${primary_ip}:8080/admin${NC}"
+    echo -e "  • API: ${CYAN}https://${primary_ip}/api${NC}"
+    
+    if config_service_enabled "n8n"; then
+        echo -e "  • n8n: ${CYAN}http://${primary_ip}:5678${NC}"
+    fi
+    if config_service_enabled "pihole"; then
+        echo -e "  • Pi-hole: ${CYAN}http://${primary_ip}:8080/admin${NC}"
+    fi
+    if config_service_enabled "ollama"; then
+        echo -e "  • Ollama API: ${CYAN}http://${primary_ip}:11434${NC}"
+    fi
     echo
 }
 
@@ -426,6 +482,9 @@ print_summary() {
 # ============================================================================
 
 main() {
+    # Initialize logging first
+    logging_init
+    
     # Ensure we're root for actual installation (not dry-run or generate-config)
     if [[ "${DRY_RUN}" != "true" && "${GENERATE_CONFIG}" != "true" && $EUID -ne 0 ]]; then
         log_error "This script must be run as root (use sudo)"
@@ -442,14 +501,12 @@ main() {
         log_success "State reset complete"
     fi
 
-    # Handle generate config
-    if [[ "${GENERATE_CONFIG}" == "true" ]]; then
-        generate_config_template
-        exit 0
-    fi
-
     # Load config file if provided
     load_config_file
+
+    # Merge configuration (defaults < file < env < cli)
+    config_merge
+    config_export
 
     print_banner
 
@@ -462,6 +519,52 @@ main() {
         check_os_compatibility
     else
         log_warn "Skipping OS compatibility check (--skip-os-check)"
+    fi
+
+    # Handle special commands
+    if [[ "${GENERATE_CONFIG}" == "true" ]]; then
+        generate_config_template
+        exit 0
+    fi
+
+    if [[ "${LIST_MODULES}" == "true" ]]; then
+        cmd_list_modules
+        exit 0
+    fi
+
+    if [[ "${HEALTH_CHECK}" == "true" ]]; then
+        cmd_health_check
+        exit 0
+    fi
+
+    if [[ "${BACKUP_FULL}" == "true" ]]; then
+        cmd_backup_full
+        exit 0
+    fi
+
+    if [[ "${BACKUP_LIST}" == "true" ]]; then
+        cmd_backup_list
+        exit 0
+    fi
+
+    if [[ "${BACKUP_CLEAN}" == "true" ]]; then
+        cmd_backup_clean
+        exit 0
+    fi
+
+    if [[ "${DASHBOARD_INSTALL}" == "true" ]]; then
+        cmd_dashboard_install
+        exit 0
+    fi
+
+    if [[ "${DASHBOARD_START}" == "true" ]]; then
+        cmd_dashboard_start
+        exit 0
+    fi
+
+    if [[ "${DISCOVER}" == "true" ]]; then
+        cmd_discover
+        exit 0
     fi
 
     # Single module or full installation
